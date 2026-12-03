@@ -1,0 +1,124 @@
+<!-- ... existing code ... -->
+            <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="bg-white/95 border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] flex flex-wrap items-center gap-3 shadow-2xs">
+                <span class="inline-flex items-center gap-1.5 font-mono font-semibold text-amber-700">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span> Vector Planteado
+                </span>
+                <span id="legendGuideX" class="inline-flex items-center gap-1.5 font-mono font-semibold text-blue-700">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Guía en X (sin valor)
+                </span>
+                <span id="legendGuideY" class="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-700">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Guía en Y (sin valor)
+                </span>
+              </div>
+              <div class="bg-slate-900/85 text-white rounded-xl px-2.5 py-1.5 text-[11px] font-mono">
+                Tolerancia: ±0.15 o ±2%
+              </div>
+            </div>
+<!-- ... existing code ... -->
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        // Solo marcas de cuadrícula de referencia cada 5 unidades sin etiquetar valores exactos
+        // para no dar pistas numéricas directas de las componentes
+        for (let gx = minX; gx <= maxX; gx++) {
+          if (gx !== 0 && gx % 5 === 0) {
+            const px = ox + gx * scale;
+            ctx.beginPath();
+            ctx.moveTo(px, oy - 3);
+            ctx.lineTo(px, oy + 3);
+            ctx.stroke();
+          }
+        }
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (let gy = minY; gy <= maxY; gy++) {
+          if (gy !== 0 && gy % 5 === 0) {
+            const py = oy - gy * scale;
+            ctx.beginPath();
+            ctx.moveTo(ox - 3, py);
+            ctx.lineTo(ox + 3, py);
+            ctx.stroke();
+          }
+        }
+
+        ctx.font = '700 12px "Inter", sans-serif';
+<!-- ... existing code ... -->
+        // Vector original planteado (ámbar)
+        drawArrow(ox, oy, tip.cx, tip.cy, '#d97706', 3.2, false, 12);
+
+        ctx.save();
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#92400e';
+        ctx.fillText(`${stage.symbol} = ${stage.magnitude} ${stage.unit} (${stage.angleDeg}°)`, tip.cx + 8, tip.cy - 8);
+        ctx.restore();
+
+        // Ubicación visual de la descomposición en X e Y (sin revelar valores numéricos antes de responder)
+        const tipX = toCanvas(stage.targetX, 0);
+        const tipY = toCanvas(0, stage.targetY);
+
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = stage.revealGeometry ? 'rgba(100, 116, 139, 0.8)' : 'rgba(148, 163, 184, 0.7)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(tipX.cx, tipX.cy);
+        ctx.lineTo(tip.cx, tip.cy);
+        ctx.moveTo(tipY.cx, tipY.cy);
+        ctx.lineTo(tip.cx, tip.cy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Vectores guía sobre eje X y eje Y para ubicar la descomposición
+        drawArrow(ox, oy, tipX.cx, tipX.cy, '#2563eb', 2.6, !stage.revealGeometry, 10);
+        drawArrow(ox, oy, tipY.cx, tipY.cy, '#059669', 2.6, !stage.revealGeometry, 10);
+
+        // Si ya respondió, se revelan los valores numéricos esperados; si no, solo etiquetas simbólicas (Fx, Fy)
+        if (stage.revealGeometry) {
+          ctx.save();
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fillText(`${stage.symbol}x=${fmtNum(stage.targetX)}`, tipX.cx + 4, tipX.cy + 12);
+
+          ctx.fillStyle = '#047857';
+          ctx.fillText(`${stage.symbol}y=${fmtNum(stage.targetY)}`, tipY.cx + 6, tipY.cy - 6);
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#1d4ed8';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = stage.targetY >= 0 ? 'top' : 'bottom';
+          ctx.fillText(
+            `${stage.symbol}_x`,
+            (ox + tipX.cx) / 2,
+            tipX.cy + (stage.targetY >= 0 ? 6 : -6)
+          );
+
+          ctx.fillStyle = '#047857';
+          ctx.textAlign = stage.targetX >= 0 ? 'right' : 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(
+            `${stage.symbol}_y`,
+            tipY.cx + (stage.targetX >= 0 ? -6 : 6),
+            (oy + tipY.cy) / 2
+          );
+          ctx.restore();
+        }
+      }
+
+      function loop() {
+// ... existing code ...
+      document.getElementById('legendGuideX').innerHTML = stage.revealGeometry
+        ? `<span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> ${sym}_x revelado`
+        : `<span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Guía ${sym}_x (ubicación)`;
+      document.getElementById('legendGuideY').innerHTML = stage.revealGeometry
+        ? `<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> ${sym}_y revelado`
+        : `<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Guía ${sym}_y (ubicación)`;
+
+      document.getElementById('canvasModeBadge').textContent = stage.revealGeometry
+        ? 'Valores y proyecciones revelados'
+        : 'Guías X e Y visibles • Valores ocultos';
+// ... existing code ...
